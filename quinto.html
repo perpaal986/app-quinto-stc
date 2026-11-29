@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quinto</title>
+<style>
+:root{
+  --bg:#f3ecdc; --surface:#fffaf0; --ink:#1f2a44; --muted:#6b6f7e;
+  --accent:#c8372d; --accent-ink:#fffaf0; --line:#d9cfb8; --hit:#1f2a44; --hit-ink:#fffaf0;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#141a2b; --surface:#1d2540; --ink:#f3ecdc; --muted:#9aa0b4;
+    --accent:#e5564b; --accent-ink:#141a2b; --line:#33406a; --hit:#f3ecdc; --hit-ink:#141a2b;
+  }
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;min-height:100vh}
+main{max-width:620px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:1.4rem;margin:0 0 16px;font-weight:700;letter-spacing:.02em}
+.ball-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:16px}
+.ball{width:150px;height:150px;border-radius:50%;background:var(--surface);border:6px solid var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:4.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ball.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ball.pop{animation:none}}
+.count{color:var(--muted);font-size:.95rem}
+.btns{display:flex;gap:10px;margin-bottom:18px}
+button{flex:1;font:inherit;font-size:1.05rem;padding:14px 10px;border-radius:10px;cursor:pointer;border:2px solid var(--ink);
+  background:transparent;color:var(--ink)}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700;flex:1.6}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;background:var(--surface);padding:8px;border:2px solid var(--line);border-radius:10px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(.7rem,3.2vw,1.05rem);
+  border-radius:6px;color:var(--muted);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cell.hit{background:var(--hit);color:var(--hit-ink);border-color:var(--hit);font-weight:700}
+.cell.last{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.hist{margin-top:14px;font-size:.95rem;color:var(--muted);line-height:1.5}
+.hist b{color:var(--ink)}
+
+.phrase{width:100%;min-height:3.4em;margin-top:6px;padding:10px 12px;background:var(--surface);border:2px solid var(--line);
+  border-radius:10px;font-size:1.15rem;line-height:1.35;text-align:center;display:flex;align-items:center;justify-content:center}
+.screen[hidden]{display:none}
+.menu{display:flex;flex-direction:column;gap:14px;margin-top:24px}
+.menu button{padding:26px 16px;font-size:1.3rem;text-align:left;background:var(--surface);border:2px solid var(--ink)}
+.menu small{display:block;font-size:.85rem;color:var(--muted);margin-top:4px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top h1{margin:0}
+.top button{flex:none;padding:8px 12px;font-size:.9rem}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{display:flex;flex-direction:column;gap:10px}
+.card{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--surface);padding:5px;border:2px solid var(--ink);border-radius:8px}
+.pc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:inherit;font-size:clamp(.75rem,3.6vw,1.05rem);
+  padding:0;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.pc.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.actions{display:flex;gap:10px;margin-top:14px}
+.heads{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:0 7px}
+.heads span{text-align:center;font-weight:700;font-size:.95rem;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:2px}
+</style>
+</head>
+<body>
+<main>
+  <section class="screen" id="menu">
+    <h1>Quinto</h1>
+    <div class="menu">
+      <button id="goPlayer">Jugador<small>Targeta amb 6 graelles per marcar números</small></button>
+      <button id="goParrot">Lloro / Cotorra<small>Treu els números de la partida</small></button>
+    </div>
+  </section>
+
+  <section class="screen" id="player" hidden>
+    <div class="top"><h1>Jugador</h1><button id="back1">Menú</button></div>
+    <div class="sides"><div class="side" id="left"></div><div class="side" id="right"></div></div>
+    <div class="actions"><button id="newCard">Nova targeta</button></div>
+  </section>
+
+  <section class="screen" id="parrot" hidden>
+  <div class="top"><h1>Lloro / Cotorra</h1><button id="back2">Menú</button></div>
+  <div class="ball-wrap">
+    <div class="ball" id="ball" aria-live="polite">–</div>
+    <div class="count" id="count">0 de 90 números</div>
+    <div class="phrase" id="phrase" aria-live="polite"></div>
+  </div>
+  <div class="btns">
+    <button class="main" id="draw">Treure número</button>
+    <button id="reset">Nova partida</button>
+  </div>
+  <div class="board" id="board" aria-label="Taulell de números"></div>
+  <div class="hist" id="hist"></div>
+  </section>
+</main>
+<script>
+const board=document.getElementById('board'),ball=document.getElementById('ball'),
+  count=document.getElementById('count'),hist=document.getElementById('hist'),
+  drawBtn=document.getElementById('draw'),resetBtn=document.getElementById('reset');
+const TEXTS=["", "El més petit de tots", "El pi de les 2 branques 1, 2, 3, 4", "El chema vayés (el 3r alcalde que cobra més de CAT", "La Rosalía quan no deia tonteries, el 4 tra tra", "El 5dicat. La lata girl", "El dia dels reis bons, si es que hi ha reis bons", "Al - set", "La victòria 8MM. El hall de l’auditori sense gitanes // Collserola", "El camp nou", "L’aniversari del Temerari", "Torres més altes han caigut. Shhhh silenci que son les 11", "Una dotzena de polítics de puta pena", "Tararara", "Merda, caca, trunyo, cagarro", "Milta al Temps i a Hora Bruixa", "El sexe", "Dise", "La majoria d’edat", "El patró dels cornuts, Sant Josep", "Bob esponja, bin laden", "El més elegant", "Qua, qual va ser", "Sant Jordi mata l’aranya", "Coca i petards, Sant Joan", "NADAL", "Bechamel mucho", "Li queda bé, la sal al banyador li queda bé", "Un de ben inocent", "Sant Pere festa major", "Pelat i trempat", "La marta té un amic que es diu ramón. L’últim dia de l’any", "Un que no té sant, pobret", "El que no ens deixen fer, Cultura al Carrer", "L’any de l’estat català i el govern a la presó", "Les hores que hauriem treballat", "L’any de la guerra", "En plena guerra", "La talla que em té el cony cuit", "L’any que diuen que va acabar la guerra", "El cunyao, el pelat pesat", "La palla del fuster", "Mamaaaa", "No és la ratafia ni el licor d’arròs però és igual d’empalagós", "Parella de cadiretes", "La mitja part", "El temps afegit. El tínder: just 4 sex", "Cagante amb set (expats go home)", "Lo carro gros", "La loto", "L’aniversari de la Mort del Paco", "Festa a ca l’adolescent", "LA DAN", "", "Montilla en su silla", "Fuí a la orilla del río", "", "L’hidratat, esta sin set", "A sabadell no hi anem per la C-58", "L’any dels barbuts", "El pelat cansat porque se sienta", "A qué huelen las nubes", "L’editorial", "Si insistres et fas pesats, i pesats al quinto no en volem", "Con un 6 i un 4", "L’edat en la que no ens jubilarem", "Parella de sisos", "Six-seven", "Famílies en vaga de lloguers de la Caixa", "Alguns diuen que està sobrevalorat", "Pelada la tieta", "Parcs i jardins, el SET-u", "Un petit desgraciat", "y carrero voló", "L’autonomia que ens cal, és la de Portugal", "Rosa treu el cava que ha mort en Paco", "Sou molt 7-6", "Parella de guardies civils", "La gran mentida, constitució", "Nethanyahu", "Pelat l’avi", "El de l’edat major. El mussolet 8 - 1", "Taronja podrida, naranjito", "Vuitres", "Watching me, Watching you, sweet caroline", "Gallina vella fa bon caldo", "98, doneu-li la volta", "ELs anys que li queden al teme x pagar la hipoteca", "parella dl’ulleres del veraguer", "El penúltim", "El ventilador espatllat"];
+let pool=[],drawn=[];
+const cells=[];
+for(let i=1;i<=90;i++){
+  const c=document.createElement('div');c.className='cell';c.textContent=i;
+  board.appendChild(c);cells[i]=c;
+}
+function newGame(){
+  pool=Array.from({length:90},(_,i)=>i+1);drawn=[];
+  cells.forEach(c=>c&&(c.className='cell'));
+  ball.textContent='–';document.getElementById('phrase').textContent='';count.textContent='0 de 90 números';hist.innerHTML='';
+  drawBtn.disabled=false;drawBtn.textContent='Treure número';
+}
+function draw(){
+  if(!pool.length)return;
+  const i=Math.floor(Math.random()*pool.length);
+  const n=pool.splice(i,1)[0];
+  if(drawn.length)cells[drawn[drawn.length-1]].className='cell hit';
+  drawn.push(n);cells[n].className='cell last';
+  ball.textContent=n;document.getElementById('phrase').textContent=TEXTS[n]||'(sense text)';ball.classList.remove('pop');void ball.offsetWidth;ball.classList.add('pop');
+  count.textContent=drawn.length+' de 90 números';
+  hist.innerHTML='<b>Últims:</b> '+drawn.slice(-8,-1).reverse().join(', ');
+  if(!pool.length){drawBtn.disabled=true;drawBtn.textContent='Ja han sortit tots';}
+}
+drawBtn.addEventListener('click',draw);
+resetBtn.addEventListener('click',newGame);
+newGame();
+
+const $=id=>document.getElementById(id);
+function show(id){['menu','player','parrot'].forEach(x=>$(x).hidden=x!==id);}
+function buildCard(){
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  // 10 grups de 9 números. L'etiqueta és la xifra amb què comencen (x0 = pelats, acaben en 0).
+  const groups=[];
+  groups.push({label:'0',nums:[1,2,3,4,5,6,7,8,9]});
+  for(let c=1;c<=8;c++){const a=[];for(let n=c*10+1;n<=c*10+9;n++)a.push(n);groups.push({label:String(c),nums:a});}
+  groups.push({label:'x0',nums:[10,20,30,40,50,60,70,80,90]});
+  // ordre de les columnes aleatori a cada targeta nova
+  const cols=shuffle(groups.slice()).map(g=>({label:g.label,nums:shuffle(g.nums.slice())}));
+  ['left','right'].forEach(k=>$(k).innerHTML='');
+  [0,1].forEach(side=>{
+    const h=document.createElement('div');h.className='heads';
+    for(let j=0;j<5;j++){const sp=document.createElement('span');sp.textContent=cols[side*5+j].label;h.appendChild(sp);}
+    $(side?'right':'left').appendChild(h);
+  });
+  for(let g=0;g<6;g++){
+    const side=g<3?0:1, block=g%3;
+    const card=document.createElement('div');card.className='card';
+    for(let k=0;k<3;k++)for(let j=0;j<5;j++){
+      const n=cols[side*5+j].nums[block*3+k];
+      const b=document.createElement('button');b.className='pc';b.textContent=n;
+      b.setAttribute('aria-pressed','false');
+      b.addEventListener('click',()=>{const on=b.classList.toggle('on');b.setAttribute('aria-pressed',on);});
+      card.appendChild(b);
+    }
+    $(side?'right':'left').appendChild(card);
+  }
+}
+$('goPlayer').addEventListener('click',()=>{buildCard();show('player');});
+$('goParrot').addEventListener('click',()=>{newGame();show('parrot');});
+$('back1').addEventListener('click',()=>show('menu'));
+$('back2').addEventListener('click',()=>show('menu'));
+$('newCard').addEventListener('click',buildCard);
+</script>
+</body>
+</html>
